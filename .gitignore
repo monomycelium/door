@@ -1,0 +1,6 @@
+# Wi-Fi credentials (matches in subdirectories)
+arduino_secrets.h
+
+# Local editor / OS files
+.DS_Store
+*.swp
