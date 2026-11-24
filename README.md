@@ -15,7 +15,14 @@ The reed switch and button use internal pull-ups. The sketch assumes a WS2812 RG
 
 ## Setup
 
-1. Open `esp32/sensor/sensor.ino` in Arduino IDE. Install the ESP32 board package (Arduino-ESP32 3.x) and the **OneButton** and **HijelHID_BLEKeyboard** libraries.
+1. Open `esp32/sensor/sensor.ino` in Arduino IDE. Install the ESP32 board package (Arduino-ESP32 3.x) and the **OneButton** and **HijelHID_BLEKeyboard** libraries. Select **Tools → Partition Scheme → Huge APP (3MB No OTA/1MB SPIFFS)**. Alternatively, with `arduino-cli`, compile using:
+
+   ```bash
+   arduino-cli compile --fqbn esp32:esp32:esp32c3:PartitionScheme=huge_app esp32/sensor
+   ```
+
+   Upload using `arduino-cli upload` with the same FQBN and your serial port.
+
 2. Create `esp32/sensor/arduino_secrets.h` with your Wi-Fi credentials:
 
    ```cpp
