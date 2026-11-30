@@ -16,7 +16,7 @@
 
 // State
 bool triggered = true;  // Must be reset before triggering
-bool stealth = true;   // Disable external LEDs
+bool stealth = true;   // Disable LEDs
 
 enum Device {
     GENERIC,  // HTTP request
@@ -117,6 +117,7 @@ void setupServer() {
         json += ",\"stealth\":" + String(stealth ? "true" : "false");
         json += ",\"bluetooth_ready\":" +
                 String(device != GENERIC && keyboard.isPaired() ? "true" : "false");
+        json += ",\"ip\":\"" + ip + "\"";
         json += "}";
 
         server.send(200, "application/json", json);
@@ -155,31 +156,45 @@ void bleTrigger() {
 }
 
 // Update LED indicators.
+
 void updateLEDs(bool closed) {
     bool bleReady = device != GENERIC && keyboard.isPaired();
 
-    // External LEDs: active-high, affected by stealth.
+    // External LEDs: active-high
     digitalWrite(LED_PIN_REED, !stealth && closed ? HIGH : LOW);
     digitalWrite(LED_PIN_TRIG, !stealth && triggered ? HIGH : LOW);
     digitalWrite(LED_PIN_BLUE, !stealth && bleReady ? HIGH : LOW);
 
-    // Onboard RGB LED: red = disconnected, yellow = triggered,
-    // green = armed and ready. Ignores stealth.
-    // Only update when status changes.
-    static int lastStatus = -1;
-    bool disconnected = device == GENERIC ? WiFi.status() != WL_CONNECTED : !keyboard.isPaired();
-    int status = disconnected ? 0 : triggered ? 1 : 2;
+    // Onboard RGB LED:
+    // Red = disconnected, yellow = triggered,
+    // Blue = armed via Bluetooth, green = armed via HTTP.
+    // All LEDs are off in stealth mode.
+    bool disconnected = device == GENERIC
+        ? WiFi.status() != WL_CONNECTED
+        : !bleReady;
+
+    // -1 = off, 0 = red, 1 = yellow, 2 = blue, 3 = green
+    int status = stealth ? -1 :
+                 disconnected ? 0 :
+                 triggered ? 1 :
+                 device == GENERIC ? 3 : 2;
+
+    // Update only when status changes.
+    static int lastStatus = -2;
 
     if (status != lastStatus) {
         lastStatus = status;
 
-        if (status == 0) rgbLedWrite(LED_PIN_BOARD, 16, 0, 0);
+        if (status == -1) rgbLedWrite(LED_PIN_BOARD, 0, 0, 0);
+        else if (status == 0) rgbLedWrite(LED_PIN_BOARD, 16, 0, 0);
         else if (status == 1) rgbLedWrite(LED_PIN_BOARD, 16, 16, 0);
+        else if (status == 2) rgbLedWrite(LED_PIN_BOARD, 0, 0, 16);
         else rgbLedWrite(LED_PIN_BOARD, 0, 16, 0);
     }
 
     // For boards with an ordinary active-low onboard LED:
-    // digitalWrite(LED_PIN_BOARD, bleReady && !triggered ? LOW : HIGH);
+    // digitalWrite(LED_PIN_BOARD,
+    //              !stealth && !disconnected && !triggered ? LOW : HIGH);
 }
 
 void setup() {
